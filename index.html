@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficus Pomonae – Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f3ee;
+      color: #2c2c2a;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #3a5a2e;
+      color: #fff;
+      padding: 1.4rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
+    header p  { font-size: 0.85rem; opacity: 0.8; }
+
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      padding: 0.75rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .toolbar label { font-size: 0.85rem; color: #555; }
+    .toolbar select {
+      padding: 0.35rem 0.7rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #fafafa;
+      cursor: pointer;
+    }
+    .toolbar button {
+      margin-left: auto;
+      padding: 0.4rem 1.1rem;
+      background: #3a5a2e;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toolbar button:hover { background: #2d4623; }
+
+    main { padding: 1.5rem 2rem; max-width: 1200px; margin: 0 auto; }
+
+    /* KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .kpi-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1.2rem 1.4rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .kpi-card .label { font-size: 0.78rem; color: #888; margin-bottom: 0.4rem; }
+    .kpi-card .value { font-size: 1.9rem; font-weight: 600; }
+    .kpi-card.green .value { color: #3a5a2e; }
+    .kpi-card.red   .value { color: #c0392b; }
+    .kpi-card.blue  .value { color: #2471a3; }
+    .kpi-card.gold  .value { color: #b7770d; }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    @media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1.2rem 1.4rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #3a5a2e;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .chart-card canvas { width: 100% !important; }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #aaa;
+      padding: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🌿 Ficus Pomonae</h1>
+    <p>Dashboard di monitoraggio produttivo – Sud Italia</p>
+  </div>
+  <div style="text-align:right;">
+    <p id="anno-label" style="font-size:0.9rem;font-weight:600;">Anno simulato: 2024</p>
+  </div>
+</header>
+
+<div class="toolbar">
+  <label for="filtro-linea">Linea di produzione:</label>
+  <select id="filtro-linea">
+    <option value="tutte">Tutte le linee</option>
+    <option value="marmellate">Marmellate</option>
+    <option value="ricoperti">Ricoperti al cioccolato</option>
+    <option value="farciture">Farciture panettoni/colombe</option>
+  </select>
+  <button id="btn-rigenera">🔄 Rigenera simulazione</button>
+</div>
+
+<main>
+  <div class="kpi-grid">
+    <div class="kpi-card green"><div class="label">Raccolto totale annuo</div><div class="value" id="kpi-raccolto">–</div></div>
+    <div class="kpi-card blue"> <div class="label">Prodotto finito totale</div><div class="value" id="kpi-prodotto">–</div></div>
+    <div class="kpi-card red">  <div class="label">Scarti complessivi</div><div class="value" id="kpi-scarti">–</div></div>
+    <div class="kpi-card gold"> <div class="label">Efficienza media raccolto</div><div class="value" id="kpi-efficienza">–</div></div>
+    <div class="kpi-card blue"> <div class="label">Temp. media estiva (°C)</div><div class="value" id="kpi-temp">–</div></div>
+    <div class="kpi-card green"><div class="label">Tempo medio lavorazione</div><div class="value" id="kpi-tempo">4,2 h</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card full">
+      <h2>Andamento climatico mensile</h2>
+      <canvas id="climaChart" height="100"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>Distribuzione produzione per linea</h2>
+      <canvas id="produzioneChart" height="200"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>Raccolto mensile (kg)</h2>
+      <canvas id="raccoltoChart" height="200"></canvas>
+    </div>
+    <div class="chart-card full">
+      <h2>Scarti mensili per linea (kg)</h2>
+      <canvas id="scartiChart" height="90"></canvas>
+    </div>
+  </div>
+</main>
+
+<footer>Ficus Pomonae · Project Work L-31 · Università Telematica Pegaso · Dati simulati a scopo didattico</footer>
+
+<script>
+// ─── PARAMETRI STAGIONALI ────────────────────────────────────────────────────
+const parametriStagionali = {
+  1:  { temp:[6,12],  umid:[65,80], prec:[40,90],  fattore:0.00 },
+  2:  { temp:[7,13],  umid:[60,78], prec:[35,80],  fattore:0.00 },
+  3:  { temp:[10,16], umid:[55,75], prec:[30,70],  fattore:0.00 },
+  4:  { temp:[13,19], umid:[50,70], prec:[25,60],  fattore:0.00 },
+  5:  { temp:[17,23], umid:[45,65], prec:[15,45],  fattore:0.05 },
+  6:  { temp:[21,27], umid:[40,60], prec:[5,25],   fattore:0.10 },
+  7:  { temp:[24,31], umid:[35,55], prec:[0,15],   fattore:0.20 },
+  8:  { temp:[25,33], umid:[35,55], prec:[0,10],   fattore:0.35 },
+  9:  { temp:[21,28], umid:[40,60], prec:[5,30],   fattore:0.25 },
+  10: { temp:[16,22], umid:[50,68], prec:[20,55],  fattore:0.05 },
+  11: { temp:[11,17], umid:[58,75], prec:[35,75],  fattore:0.00 },
+  12: { temp:[7,13],  umid:[62,80], prec:[45,95],  fattore:0.00 }
+};
+
+const QUOTE = { marmellate: 0.45, ricoperti: 0.25, farciture: 0.30 };
+const RESE  = { marmellate: 0.85, ricoperti: 0.70, farciture: 0.78 };
+const FARCITURE_BASE = [10,10,15,15,25,60,180,310,380,260,420,520];
+
+const MESI = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+
+function rnd(min, max) { return +(Math.random()*(max-min)+min).toFixed(1); }
+
+// ─── SIMULATORE ──────────────────────────────────────────────────────────────
+function simula(raccoltoTotale = 18000) {
+  return Array.from({length:12}, (_,i) => {
+    const m = i+1;
+    const p = parametriStagionali[m];
+    const fichiKg = +(raccoltoTotale * p.fattore).toFixed(0);
+
+    const produzione = {};
+    let totProdotto = 0, totScarto = 0;
+    for (const linea of ['marmellate','ricoperti','farciture']) {
+      const dest  = fichiKg * QUOTE[linea];
+      const prod  = +(dest * RESE[linea]).toFixed(1);
+      const sc    = +(dest - prod).toFixed(1);
+      // farciture attive tutto l'anno (prodotti da forno stagionali)
+      const prodEff = linea === 'farciture' ? Math.max(prod, FARCITURE_BASE[i]) : prod;
+      produzione[linea] = { dest: +dest.toFixed(1), prod: prodEff, scarto: sc };
+      totProdotto += prodEff;
+      totScarto   += sc;
+    }
+
+    return {
+      mese: m,
+      temp: rnd(p.temp[0], p.temp[1]),
+      umid: rnd(p.umid[0], p.umid[1]),
+      prec: rnd(p.prec[0], p.prec[1]),
+      fichiKg,
+      produzione,
+      totProdotto: +totProdotto.toFixed(1),
+      totScarto:   +totScarto.toFixed(1)
+    };
+  });
+}
+
+// ─── STATO ───────────────────────────────────────────────────────────────────
+let dataset = simula();
+let filtro  = 'tutte';
+let charts  = {};
+
+// ─── KPI ─────────────────────────────────────────────────────────────────────
+function aggiornaKPI() {
+  const raccoltoTot = dataset.reduce((a,m) => a+m.fichiKg, 0);
+  const prodTot     = dataset.reduce((a,m) => a+m.totProdotto, 0);
+  const scartiTot   = dataset.reduce((a,m) => a+m.totScarto, 0);
+  const eff         = raccoltoTot > 0 ? (prodTot/raccoltoTot*100).toFixed(1) : 0;
+  const tempEst     = ((dataset[5].temp+dataset[6].temp+dataset[7].temp)/3).toFixed(1);
+
+  document.getElementById('kpi-raccolto').textContent   = raccoltoTot.toLocaleString('it-IT')+' kg';
+  document.getElementById('kpi-prodotto').textContent   = prodTot.toLocaleString('it-IT')+' kg';
+  document.getElementById('kpi-scarti').textContent     = scartiTot.toLocaleString('it-IT')+' kg';
+  document.getElementById('kpi-efficienza').textContent = eff+'%';
+  document.getElementById('kpi-temp').textContent       = tempEst+'°C';
+}
+
+// ─── GRAFICI ─────────────────────────────────────────────────────────────────
+function getDataLinea(linea, campo) {
+  return dataset.map(m => m.produzione[linea]?.[campo] ?? 0);
+}
+
+function creaGrafici() {
+  // 1. Clima
+  charts.clima = new Chart(document.getElementById('climaChart'), {
+    type: 'line',
+    data: {
+      labels: MESI,
+      datasets: [
+        { label:'Temperatura (°C)', data: dataset.map(m=>m.temp), borderColor:'#D85A30', backgroundColor:'#D85A30', tension:0.3, pointRadius:4 },
+        { label:'Umidità (%)',       data: dataset.map(m=>m.umid), borderColor:'#2471A3', backgroundColor:'#2471A3', tension:0.3, pointRadius:4, borderDash:[6,3] },
+        { label:'Precipitazioni (mm)', data: dataset.map(m=>m.prec), borderColor:'#1D9E75', backgroundColor:'#1D9E75', tension:0.3, pointRadius:4, borderDash:[2,2] }
+      ]
+    },
+    options: { responsive:true, plugins:{ legend:{ position:'bottom' } }, scales:{ y:{ beginAtZero:true } } }
+  });
+
+  // 2. Produzione (barre impilate, filtrata)
+  charts.produzione = new Chart(document.getElementById('produzioneChart'), {
+    type: 'bar',
+    data: { labels: MESI, datasets: getDatasetsProduzioneStacked() },
+    options: {
+      responsive: true,
+      plugins:{ legend:{ position:'bottom' } },
+      scales:{ x:{ stacked:true }, y:{ stacked:true, title:{ display:true, text:'kg prodotto finito' } } }
+    }
+  });
+
+  // 3. Raccolto mensile
+  charts.raccolto = new Chart(document.getElementById('raccoltoChart'), {
+    type: 'bar',
+    data: {
+      labels: MESI,
+      datasets: [{ label:'Fichi raccolti (kg)', data: dataset.map(m=>m.fichiKg), backgroundColor:'#3a5a2e', borderRadius:4 }]
+    },
+    options: { responsive:true, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true, title:{ display:true, text:'kg' } } } }
+  });
+
+  // 4. Scarti mensili per linea
+  charts.scarti = new Chart(document.getElementById('scartiChart'), {
+    type: 'bar',
+    data: {
+      labels: MESI,
+      datasets: [
+        { label:'Marmellate',              data: getDataLinea('marmellate','scarto'), backgroundColor:'#7F77DD', borderRadius:3 },
+        { label:'Ricoperti al cioccolato', data: getDataLinea('ricoperti','scarto'),  backgroundColor:'#D4537E', borderRadius:3 },
+        { label:'Farciture',               data: getDataLinea('farciture','scarto'),  backgroundColor:'#FAC775', borderRadius:3 }
+      ]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{ position:'bottom' } },
+      scales:{ x:{ stacked:true }, y:{ stacked:true, beginAtZero:true, title:{ display:true, text:'kg scarti' } } }
+    }
+  });
+}
+
+function getDatasetsProduzioneStacked() {
+  if (filtro === 'tutte') {
+    return [
+      { label:'Marmellate',              data: getDataLinea('marmellate','prod'), backgroundColor:'#7F77DD', borderRadius:3 },
+      { label:'Ricoperti al cioccolato', data: getDataLinea('ricoperti','prod'),  backgroundColor:'#D4537E', borderRadius:3 },
+      { label:'Farciture panettoni/colombe', data: getDataLinea('farciture','prod'), backgroundColor:'#FAC775', borderRadius:3 }
+    ];
+  }
+  const colori = { marmellate:'#7F77DD', ricoperti:'#D4537E', farciture:'#FAC775' };
+  const etichette = { marmellate:'Marmellate', ricoperti:'Ricoperti al cioccolato', farciture:'Farciture panettoni/colombe' };
+  return [{ label: etichette[filtro], data: getDataLinea(filtro,'prod'), backgroundColor: colori[filtro], borderRadius:3 }];
+}
+
+function aggiornaGrafici() {
+  // Clima
+  charts.clima.data.datasets[0].data = dataset.map(m=>m.temp);
+  charts.clima.data.datasets[1].data = dataset.map(m=>m.umid);
+  charts.clima.data.datasets[2].data = dataset.map(m=>m.prec);
+  charts.clima.update();
+
+  // Produzione (con filtro)
+  charts.produzione.data.datasets = getDatasetsProduzioneStacked();
+  charts.produzione.update();
+
+  // Raccolto
+  charts.raccolto.data.datasets[0].data = dataset.map(m=>m.fichiKg);
+  charts.raccolto.update();
+
+  // Scarti
+  charts.scarti.data.datasets[0].data = getDataLinea('marmellate','scarto');
+  charts.scarti.data.datasets[1].data = getDataLinea('ricoperti','scarto');
+  charts.scarti.data.datasets[2].data = getDataLinea('farciture','scarto');
+  charts.scarti.update();
+}
+
+// ─── EVENTI ──────────────────────────────────────────────────────────────────
+document.getElementById('filtro-linea').addEventListener('change', e => {
+  filtro = e.target.value;
+  aggiornaGrafici();
+});
+
+document.getElementById('btn-rigenera').addEventListener('click', () => {
+  const raccolto = 15000 + Math.floor(Math.random() * 7000); // 15.000–22.000 kg
+  dataset = simula(raccolto);
+  aggiornaKPI();
+  aggiornaGrafici();
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+aggiornaKPI();
+creaGrafici();
+</script>
+</body>
+</html>
